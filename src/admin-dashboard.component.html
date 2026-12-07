@@ -1,0 +1,281 @@
+<header class="site-header">
+  <div class="header-inner">
+    <div class="logo">🎓 <b>EduPress</b></div>
+    <nav class="nav">
+      <a class="active">Home</a>
+      <a>Courses</a>
+      <a>Blog</a>
+      <a>Page ▾</a>
+      <a>LearnPress Add-On</a>
+      <a>Premium Theme</a>
+    </nav>
+    <div class="header-right">
+      <span>Login / Register</span>
+      <span class="search-circle">🔍</span>
+    </div>
+  </div>
+</header>
+
+<div class="breadcrumb">
+  Homepage &nbsp;»&nbsp; <span>Admin Dashboard</span>
+</div>
+
+<main class="page">
+  <div class="title-row">
+    <div>
+      <h1>System Administration</h1>
+      <p class="muted">
+        Manage user approvals, courses, and student course enrollments.
+      </p>
+    </div>
+    <button class="btn primary" (click)="openAddCourse()">
+      + Add New Course
+    </button>
+  </div>
+
+  <section class="stats">
+    <div class="card">
+      <span class="muted">Total Users</span>
+      <strong class="c-orange">{{ totalUsers() }}</strong>
+      <small class="muted"
+        >{{ studentCount() }} Students ·
+        {{ instructorCount() }} Instructors</small
+      >
+    </div>
+    <div class="card">
+      <span class="muted">Pending Approvals</span>
+      <strong class="c-yellow">{{ pending() }}</strong>
+      <small class="muted">Awaiting admin review</small>
+    </div>
+    <div class="card">
+      <span class="muted">Active Courses</span>
+      <strong class="c-blue">{{ activeCourses() }}</strong>
+      <small class="muted">{{ archivedCount() }} Archived courses</small>
+    </div>
+    <div class="card">
+      <span class="muted">Total Enrollments</span>
+      <strong class="c-green">{{ totalEnrollments() }}</strong>
+      <small class="muted">Across all active terms</small>
+    </div>
+  </section>
+
+  <section class="card block">
+    <div class="block-head">
+      <h2>User Management (Approve, Deactivate, Delete)</h2>
+      <div class="filters">
+        <label>
+          Role
+          <select
+            [ngModel]="roleFilter()"
+            (ngModelChange)="roleFilter.set($event)"
+          >
+            <option>All</option>
+            <option>Student</option>
+            <option>Instructor</option>
+          </select>
+        </label>
+        <label>
+          Status
+          <select
+            [ngModel]="statusFilter()"
+            (ngModelChange)="statusFilter.set($event)"
+          >
+            <option>All</option>
+            <option>Active</option>
+            <option>Pending Approval</option>
+            <option>Deactivated</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    @for (u of filteredUsers(); track u.id) {
+    <div class="row">
+      <div>
+        <b>{{ u.name }}</b> <span class="muted">({{ u.role }})</span><br />
+        <small class="muted">{{ u.email }}</small>
+      </div>
+      <div class="actions">
+        <span
+          class="badge"
+          [class.active]="u.status === 'Active'"
+          [class.pending]="u.status === 'Pending Approval'"
+          [class.off]="u.status === 'Deactivated'"
+          >{{ u.status }}</span
+        >
+
+        @if (u.status === 'Pending Approval') {
+        <button class="btn success" (click)="approve(u)">Approve</button>
+        } @if (u.status === 'Active') {
+        <button class="btn outline" (click)="deactivate(u)">Deactivate</button>
+        } @if (u.status === 'Deactivated') {
+        <button class="btn outline" (click)="activate(u)">Activate</button>
+        }
+
+        <button class="btn danger" (click)="askDelete(u)">Delete</button>
+      </div>
+    </div>
+    } @empty {
+    <p class="empty">No users found</p>
+    }
+  </section>
+
+  <section class="two-col">
+    <div class="card block">
+      <div class="block-head">
+        <h2>Course Management</h2>
+        <button class="btn primary" (click)="openAddCourse()">
+          + Add Course
+        </button>
+      </div>
+
+      @for (c of svc.courses(); track c.id) {
+      <div class="row">
+        <div>
+          <b>{{ c.title }}</b
+          ><br />
+          <small class="muted"
+            >{{ c.instructor }} ·
+            {{ c.students + enrolledCount(c.title) }} Students ·
+            {{ c.archived ? 'Archived' : 'Active' }}</small
+          >
+        </div>
+        <div class="actions">
+          <button class="btn outline" (click)="openEditCourse(c)">Edit</button>
+          <button class="btn outline" (click)="archive(c.id)">
+            {{ c.archived ? 'Restore' : 'Archive' }}
+          </button>
+        </div>
+      </div>
+      }
+    </div>
+
+    <div class="card block">
+      <div class="block-head"><h2>Assign Students To Courses</h2></div>
+      <p class="muted desc">
+        Manage student enrollment and access to course materials.
+      </p>
+
+      <div class="assign">
+        <select [(ngModel)]="selectedCourse">
+          <option value="" disabled>Course...</option>
+          @for (c of svc.courses(); track c.id) {
+          <option>{{ c.title }}</option>
+          }
+        </select>
+
+        <select [(ngModel)]="selectedStudent">
+          <option value="" disabled>Student...</option>
+          @for (s of students(); track s.id) {
+          <option>{{ s.name }}</option>
+          }
+        </select>
+
+        <button class="btn primary" (click)="assign()">Assign</button>
+      </div>
+
+      @for (e of svc.enrollments(); track e.id) {
+      <div class="row">
+        <div>
+          <b>{{ e.student }}</b
+          ><br />
+          <small class="muted"
+            >{{ e.course }} · Enrolled {{ e.date }} · Full Access</small
+          >
+        </div>
+        <button class="btn danger" (click)="removeEnrollment(e.id)">
+          Remove
+        </button>
+      </div>
+      }
+    </div>
+  </section>
+</main>
+
+@if (userToDelete(); as u) {
+<div class="overlay" (click)="cancelDelete()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <h3>Delete user?</h3>
+    <p>
+      Are you sure you want to delete <b>{{ u.name }}</b
+      >? This action cannot be undone.
+    </p>
+    <div class="modal-actions">
+      <button class="btn outline" (click)="cancelDelete()">Cancel</button>
+      <button class="btn dangerSolid" (click)="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+} @if (courseModal(); as m) {
+<div class="overlay" (click)="closeCourseModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <h3>{{ m.mode === 'add' ? 'Add New Course' : 'Edit Course' }}</h3>
+
+    <label class="field">
+      Course title
+      <input
+        type="text"
+        [(ngModel)]="formTitle"
+        placeholder="e.g. HCI and Prototyping"
+      />
+    </label>
+
+    <label class="field">
+      Instructor name
+      <input
+        type="text"
+        [(ngModel)]="formInstructor"
+        placeholder="e.g. Dr. Mona Hassan"
+      />
+    </label>
+
+    @if (formError()) {
+    <p class="error" role="alert">{{ formError() }}</p>
+    }
+
+    <div class="modal-actions">
+      <button class="btn outline" (click)="closeCourseModal()">Cancel</button>
+      <button class="btn primary" (click)="saveCourse()">Save</button>
+    </div>
+  </div>
+</div>
+} @if (toast()) {
+<div class="toast" role="status">✔ {{ toast() }}</div>
+}
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>
+      <div class="logo">🎓 <b>EduPress</b></div>
+      <p class="muted">
+        Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod
+        tempor incididunt ut labore et dolore magna aliqua.
+      </p>
+    </div>
+    <div>
+      <h4>GET HELP</h4>
+      <p>Contact Us</p>
+      <p>Latest Articles</p>
+      <p>FAQ</p>
+    </div>
+    <div>
+      <h4>PROGRAMS</h4>
+      <p>Art &amp; Design</p>
+      <p class="c-orange">Business</p>
+      <p>IT &amp; Software</p>
+      <p>Languages</p>
+      <p>Programming</p>
+    </div>
+    <div>
+      <h4>CONTACT US</h4>
+      <p class="muted">
+        Address: 2321 New Design Str, Lorem Ipsum10 Hudson Yards, USA
+      </p>
+      <p class="muted">Tel: + (123) 2500-567-8988</p>
+      <p class="muted">Mail: supportlms&#64;gmail.com</p>
+    </div>
+  </div>
+  <div class="copyright">
+    Copyright © 2024 LearnPress LMS | Powered by ThimPress
+  </div>
+</footer>
